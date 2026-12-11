@@ -10,8 +10,8 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 
 | Pasta / arquivo | Para que serve |
 |---|---|
-| `public/` | O site que a compradora vê (páginas, estilos, áudios e `public/data/days.json` com os 45 dias). **Não edite por aqui — o frontend é construído à parte.** |
-| `public/audio/` | Os 45 arquivos de áudio (`devocional-dia-1-gratidao.mp3` etc.). |
+| `public/` | O site que a compradora vê (páginas, estilos e `public/data/days.json` com os 45 dias). **Não edite por aqui — o frontend é construído à parte.** |
+| Branch `audio-assets` | Preserva os 45 arquivos de áudio originais. As URLs `/audio/...` redirecionam para essa branch para manter a branch de deploy abaixo do limite da StayCloud. |
 | `public/data/days.json` | Os dados dos 45 dias: tema, versículo, reflexão, oração, desafio e o nome do áudio. |
 | `api/` | O "cérebro" da plataforma: handlers das rotas da API. |
 | `api/login.js` | Login da compradora com o número de WhatsApp. |
