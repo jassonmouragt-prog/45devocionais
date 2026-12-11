@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>45 Devocionais em Áudio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1 id="app-title" class="app-title">45 Devocionais em Áudio</h1>
+    <p class="app-subtitle">Um propósito de quarenta e cinco dias com Deus</p>
+    <button id="btn-logout" class="btn btn-ghost hidden" type="button">Sair</button>
+  </header>
+
+  <main class="container">
+
+    <!-- TELA DE LOGIN -->
+    <section id="screen-login" class="screen">
+      <div class="card">
+        <h2>Bem-vindo(a)</h2>
+        <p class="muted">Digite o número de WhatsApp que você usou na compra para entrar na sua jornada.</p>
+        <form id="form-login">
+          <label for="input-phone">WhatsApp com DDD</label>
+          <input id="input-phone" type="tel" inputmode="numeric" autocomplete="tel"
+                 placeholder="(11) 98765-4321" maxlength="15" required>
+          <p id="login-error" class="error hidden" role="alert"></p>
+          <button id="btn-login" class="btn btn-primary btn-block" type="submit">Entrar</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TELA DA JORNADA -->
+    <section id="screen-journey" class="screen hidden">
+      <div class="progress-wrap">
+        <p id="progress-text" class="progress-text">0 de 45 dias concluídos</p>
+        <div class="progress-bar" aria-label="Progresso da jornada">
+          <div id="progress-fill" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+      <div id="journey-stages"></div>
+    </section>
+
+    <!-- TELA DO DIA -->
+    <section id="screen-day" class="screen hidden">
+      <button id="btn-back-journey" class="btn btn-ghost" type="button">&larr; Voltar para a jornada</button>
+      <article class="card day-card">
+        <h2 id="day-title"></h2>
+        <p id="day-welcome" class="welcome"></p>
+
+        <div class="player">
+          <audio id="audio-player" preload="metadata"></audio>
+          <div class="player-controls">
+            <button id="btn-rewind" class="btn btn-round" type="button" aria-label="Voltar 15 segundos">&minus;15s</button>
+            <button id="btn-playpause" class="btn btn-play" type="button" aria-label="Reproduzir ou pausar o áudio">
+              <span id="icon-play" class="play-icon">&#9654;</span><span id="icon-pause" class="play-icon hidden">&#10074;&#10074;</span>
+            </button>
+            <button id="btn-forward" class="btn btn-round" type="button" aria-label="Avançar 15 segundos">+15s</button>
+          </div>
+          <div id="audio-progress" class="audio-progress" role="slider" aria-label="Progresso do áudio" tabindex="0">
+            <div id="audio-progress-fill" class="audio-progress-fill"></div>
+          </div>
+          <div class="player-meta">
+            <span id="audio-time">0:00 / 0:00</span>
+            <label class="speed-label">Velocidade
+              <select id="select-speed" aria-label="Velocidade de reprodução">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2x</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <section class="day-section">
+          <h3>Versículo</h3>
+          <p class="verse-ref" id="day-verse-ref"></p>
+          <blockquote id="day-verse-text" class="verse-text"></blockquote>
+        </section>
+
+        <section class="day-section">
+          <h3>Reflexão</h3>
+          <div id="day-reflection"></div>
+        </section>
+
+        <section class="day-section">
+          <h3>Oração</h3>
+          <p id="day-prayer"></p>
+        </section>
+
+        <section class="day-section">
+          <h3>Desafio</h3>
+          <p id="day-challenge"></p>
+        </section>
+
+        <p id="day-error" class="error hidden" role="alert"></p>
+        <button id="btn-complete" class="btn btn-primary btn-block" type="button"></button>
+        <button id="btn-next-day" class="btn btn-secondary btn-block hidden" type="button"></button>
+      </article>
+    </section>
+
+    <!-- TELA DE CELEBRAÇÃO -->
+    <section id="screen-celebration" class="screen hidden">
+      <div class="card celebration-card">
+        <p class="celebration-emoji" aria-hidden="true">&#127881;</p>
+        <h2>Parabéns! Você completou os 45 dias do propósito!</h2>
+        <p>Você caminhou com Deus durante quarenta e cinco dias — um dia de cada vez — e consagrou 2027 ao Senhor. Que tudo o que foi plantado nesses dias floresça no melhor ano da sua vida.</p>
+        <p class="muted">Você pode rever qualquer dia na jornada ou recomeçar o propósito do início.</p>
+        <button id="btn-celebration-journey" class="btn btn-secondary btn-block" type="button">Ver minha jornada</button>
+        <button id="btn-restart" class="btn btn-primary btn-block" type="button">Recomeçar a jornada</button>
+        <p id="restart-error" class="error hidden" role="alert"></p>
+      </div>
+    </section>
+
+    <!-- ÁREA DO ADMIN -->
+    <section id="screen-admin" class="screen hidden">
+      <!-- Tela de PIN -->
+      <div id="admin-pin-view" class="card">
+        <h2>Área do admin</h2>
+        <p class="muted">Digite o PIN para continuar.</p>
+        <form id="form-admin-pin">
+          <label for="input-pin">PIN</label>
+          <input id="input-pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+          <p id="admin-pin-error" class="error hidden" role="alert"></p>
+          <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+        </form>
+      </div>
+
+      <!-- Painel do admin -->
+      <div id="admin-panel-view" class="hidden">
+        <div class="admin-top">
+          <h2>Compradoras</h2>
+          <button id="btn-admin-logout" class="btn btn-ghost" type="button">Sair da área do admin</button>
+        </div>
+
+        <div class="card">
+          <h3>Liberar nova compradora</h3>
+          <form id="form-new-buyer">
+            <label for="input-buyer-phone">WhatsApp com DDD</label>
+            <input id="input-buyer-phone" type="tel" inputmode="numeric" autocomplete="tel"
+                   placeholder="(11) 98765-4321" maxlength="15" required>
+            <label for="input-buyer-name">Nome (opcional)</label>
+            <input id="input-buyer-name" type="text" autocomplete="name" placeholder="Nome da compradora">
+            <p id="new-buyer-error" class="error hidden" role="alert"></p>
+            <p id="new-buyer-ok" class="success hidden" role="status"></p>
+            <button class="btn btn-primary btn-block" type="submit">Liberar acesso</button>
+          </form>
+        </div>
+
+        <p id="admin-error" class="error hidden" role="alert"></p>
+        <div id="buyers-list"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="app-footer">
+    <p>45 Devocionais em Áudio &mdash; um dia de cada vez.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

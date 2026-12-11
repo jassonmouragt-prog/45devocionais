@@ -1,0 +1,138 @@
+# 45 Devocionais em Áudio — Plataforma
+
+Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o número de WhatsApp, ouve um devocional por dia e só desbloqueia o próximo dia depois de concluir o anterior.
+
+**Tecnologias:** frontend estático em `public/` + rotas Node.js em `api/`, adaptadas ao runtime **Next.js da StayCloud**, + banco **Neon Postgres**. Nenhum segredo fica no código: a conexão com o banco e o PIN do admin ficam somente nas variáveis de ambiente da StayCloud.
+
+---
+
+## 1. O que é cada pasta e arquivo
+
+| Pasta / arquivo | Para que serve |
+|---|---|
+| `public/` | O site que a compradora vê (páginas, estilos, áudios e `public/data/days.json` com os 45 dias). **Não edite por aqui — o frontend é construído à parte.** |
+| `public/audio/` | Os 45 arquivos de áudio (`devocional-dia-1-gratidao.mp3` etc.). |
+| `public/data/days.json` | Os dados dos 45 dias: tema, versículo, reflexão, oração, desafio e o nome do áudio. |
+| `api/` | O "cérebro" da plataforma: handlers das rotas da API. |
+| `api/login.js` | Login da compradora com o número de WhatsApp. |
+| `api/progress.js` | Devolve os dias já concluídos da compradora logada. |
+| `api/complete.js` | Marca um dia como concluído (só o próximo dia, em ordem). |
+| `api/restart.js` | Apaga o progresso da compradora (recomeçar do Dia 1). |
+| `api/admin/login.js` | Login do administrador com o PIN. |
+| `api/admin/buyers.js` | Admin: listar compradoras e liberar/reativar uma compradora. |
+| `api/admin/buyers/action.js` | Admin: pausar, despausar ou zerar o progresso de uma compradora. |
+| `lib/db.js` | Código compartilhado: conexão com o banco, leitura do token, hash de senha/token e validações. |
+| `sql/schema.sql` | O desenho do banco de dados (tabelas). É só rodar uma vez no Neon. |
+| `app/api/[...path]/route.js` | Adaptador das rotas existentes para o runtime Next.js da StayCloud. |
+| `package.json` | Dependências e scripts de build/execução. |
+| `next.config.mjs` | Mantém a página inicial em `public/index.html`. |
+| `.env.example` | Modelo das variáveis de ambiente (com valores falsos, só de exemplo). |
+| `.gitignore` | Garante que o `.env` real e as pastas de build/dependências nunca vão para o GitHub. |
+
+### As tabelas do banco
+
+| Tabela | O que guarda |
+|---|---|
+| `buyers` | Compradoras liberadas: telefone (só dígitos), nome, se está pausada, quando foi liberada. |
+| `progress` | Um registro por dia concluído de cada compradora (dia 1 a 45). |
+| `sessions` | Sessões de login (compradoras: 30 dias; admin: 12h). Guarda só o hash do token, nunca o token em texto. |
+| `login_attempts` | Tentativas de login, para bloquear quem errar 5 vezes em 15 minutos. |
+
+---
+
+## 2. Criar o banco no Neon
+
+1. Acesse [https://console.neon.tech](https://console.neon.tech) e crie uma conta (pode entrar com Google/GitHub) — o plano gratuito é suficiente.
+2. Clique em **Create project** (Criar projeto). Dê um nome, por exemplo `devocionais-45`. Deixe a região e as outras opções como estão.
+3. Assim que o projeto for criado, aparece a tela do **Dashboard** com a **Connection string** (string de conexão). Clique em copiar.
+   - Ela é mais ou menos assim: `postgresql://usuario:senha@seu-host.neon.tech/nome-do-banco?sslmode=require`
+   - **Guarde essa string num lugar seguro.** Ela é a senha do banco — não compartilhe e não cole no código.
+
+## 3. Criar as tabelas (rodar o `schema.sql`)
+
+1. Ainda no painel do Neon, no menu da esquerda, clique em **SQL Editor**.
+2. Abra o arquivo `sql/schema.sql` desta pasta, copie **todo** o conteúdo e cole no editor.
+3. Clique em **Run**. Deve aparecer a mensagem de sucesso.
+4. Pronto: as 4 tabelas (`buyers`, `progress`, `sessions`, `login_attempts`) foram criadas. Pode rodar o script de novo sem medo — ele só cria o que ainda não existe.
+
+## 4. Subir esta pasta para o GitHub e importar na StayCloud
+
+### Opção A — pelo GitHub (recomendado)
+
+1. Crie um repositório novo no [GitHub](https://github.com/new) (pode ser privado), por exemplo `plataforma-45-devocionais`.
+2. Suba esta pasta para ele (pelo site do GitHub: *uploading an existing file* — ou, se souber usar Git, `git init`, `git add .`, `git commit`, `git push`).
+   - **Atenção:** nunca suba um arquivo `.env` com valores reais. Só o `.env.example` (que já vem com valores falsos) vai para o GitHub.
+3. No painel da StayCloud, abra **Deploy → Deploy IA → Adicionar projeto → Importar do GitHub**.
+4. Selecione o repositório e a branch `main`.
+5. Escolha o preset **Next.js**, mantenha o diretório de saída vazio e configure as variáveis do passo 5 antes de publicar.
+
+### Opção B — desenvolvimento local
+
+1. Instale o Node.js (versão 18 ou mais) em [https://nodejs.org](https://nodejs.org).
+2. No terminal, dentro desta pasta, rode:
+   ```bash
+   npm install
+   npm run dev
+   ```
+3. Configure um `.env.local` apenas para desenvolvimento. Esse arquivo é ignorado pelo Git.
+
+## 5. Configurar as variáveis de ambiente na StayCloud
+
+1. Na configuração do projeto da StayCloud, abra **Variáveis de ambiente**.
+2. Crie estas duas variáveis como **Secretas**, com destino **Runtime** e ambiente **Production**:
+
+   | Nome | Valor |
+   |---|---|
+   | `DATABASE_URL` | A string de conexão copiada do Neon no passo 2 (a que tem usuário, senha e host). |
+   | `ADMIN_PIN` | Um PIN de 6 ou mais dígitos, só seu. Ex.: `482913` (não use `123456`). |
+
+3. Clique em **Save** em cada uma.
+4. Depois de alterar variáveis, faça um novo deploy para aplicá-las.
+
+> ⚠️ **O `ADMIN_PIN` fica SÓ nas variáveis de ambiente da StayCloud — nunca no código e nunca no GitHub.** Quem tiver o PIN entra na área do admin e libera/pausa compradoras. Se vazar, troque a variável e faça um novo deploy.
+
+## 6. Fazer o deploy
+
+- A StayCloud importa o código da branch configurada no GitHub e executa o build Next.js.
+- Ao final, o painel mostra o endereço público no formato `https://nome-do-projeto.stayai.space`.
+
+## 7. Testar o fluxo completo
+
+1. Abra o endereço do site no navegador.
+2. **Área do admin:** no final do endereço, adicione `#jasson-99a0f012`. Isso abre a tela do administrador.
+3. Digite o **ADMIN_PIN** que você configurou no passo 5 e entre.
+4. Na área do admin, libere um número de WhatsApp: digite o número (com DDD, só números, ex.: `11987654321`) e o nome da compradora, e confirme.
+5. Abra a plataforma normalmente (sem o `#jasson-...`) e entre com esse mesmo número de WhatsApp.
+6. Você deve ver o **Dia 1 liberado** e os demais bloqueados. Ouça o áudio do Dia 1 e clique em **concluir**.
+7. O **Dia 2 deve desbloquear** e o Dia 1 aparecer como concluído. ✔️ Se isso aconteceu, está tudo funcionando.
+8. Se algo falhar, veja o que aparece na tela e confira:
+   - As variáveis `DATABASE_URL` e `ADMIN_PIN` estão salvas em **Production**? (passo 5)
+   - Você fez o **Redeploy** depois de salvar as variáveis?
+   - O `schema.sql` foi rodado no Neon? (passo 3)
+   - O número liberado no admin é exatamente o mesmo digitado no login? (só dígitos, com DDD)
+
+## 8. Tarefas do dia a dia
+
+### Trocar o PIN do admin
+1. StayCloud → seu projeto → **Variáveis de ambiente** → edite `ADMIN_PIN` e salve.
+2. Faça um novo deploy. O PIN antigo para de valer quando a nova versão entrar no ar.
+
+### Liberar uma nova compradora
+Área do admin (`#jasson-99a0f012`) → digite número + nome → confirmar. Ela já pode entrar com o número na hora.
+
+### Pausar uma compradora
+Área do admin → na lista, clique em **Pausar** ao lado do nome dela. Ela perde o acesso imediatamente (a sessão dela é apagada). Para liberar de novo, clique em **Despausar** (ou libere o número novamente).
+
+### Zerar o progresso de uma compradora (ela recomeça do Dia 1)
+Área do admin → clique em **Zerar progresso** ao lado do nome dela. O cadastro continua liberado; só os dias concluídos são apagados.
+
+### Ver quantos dias cada compradora concluiu
+A lista da área do admin mostra, para cada compradora, quantos dias ela já concluiu.
+
+## 9. Segurança — leia com atenção
+
+- **Nunca** coloque a senha do banco (`DATABASE_URL`) nem o `ADMIN_PIN` dentro de nenhum arquivo de código. Eles vivem só nas variáveis de ambiente da StayCloud.
+- **Nunca** suba um arquivo `.env` com valores reais para o GitHub. O `.gitignore` já bloqueia isso.
+- O token de login de cada compradora fica guardado no banco só como hash (código embaralhado), nunca em texto.
+- Depois de 5 tentativas erradas em 15 minutos, o login daquele número (ou do admin) é bloqueado temporariamente — é só aguardar.
+- A sessão da compradora dura 30 dias; a do admin, 12 horas. Depois disso é preciso entrar de novo.

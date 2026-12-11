@@ -1,0 +1,14 @@
+# Dependências
+node_modules/
+
+# Vercel
+.vercel/
+
+# Next.js e StayCloud
+.next/
+.staycloud/
+
+# Variáveis de ambiente com segredos — NUNCA versionar o .env real
+.env
+.env.local
+.env.*.local
