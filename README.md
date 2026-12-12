@@ -139,7 +139,7 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
    - O servidor grava um pedido pendente em `orders`.
    - Cria o link na InfinitePay com `order_nsu`, `redirect_url` e `webhook_url`.
    - O navegador é levado ao checkout.
-7. Depois do pagamento, a compradora volta para `https://45devocionais.stayai.space/?pagamento=1`.
+7. Depois do pagamento, a compradora volta para `https://45devocionais.stayai.space/?pagamento=1`. A plataforma mostra o aviso “Recebemos seu pagamento” e ela entra com o mesmo WhatsApp informado na compra.
 8. A InfinitePay chama o webhook. O sistema:
    - confere o segredo da URL;
    - confirma o pagamento no `/payment_check` (exige `paid: true`);

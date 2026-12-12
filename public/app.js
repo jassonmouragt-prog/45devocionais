@@ -8,6 +8,10 @@
   var NETWORK_ERROR = 'Não foi possível conectar. Tente novamente.';
   var NOT_RELEASED =
     'Esse número ainda não foi liberado. Se você já pagou, fale com a gente no WhatsApp.';
+  var PAYMENT_PROCESSING =
+    'Estamos confirmando seu pagamento. Aguarde alguns instantes e toque em Entrar novamente.';
+  var TOO_MANY_ATTEMPTS =
+    'Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.';
   var ADMIN_HASH = '#jasson-99a0f012';
   var TOKEN_KEY = 'dev45_token';
   var PHONE_KEY = 'dev45_phone';
@@ -23,6 +27,7 @@
   var completed = []; // array de números de dias concluídos
   var currentDay = null;
   var userToken = localStorage.getItem(TOKEN_KEY) || '';
+  var fromPayment = false;
   var adminToken = localStorage.getItem(ADMIN_TOKEN_KEY) || '';
 
   /* ---------- Atalhos de DOM ---------- */
@@ -137,7 +142,13 @@
           renderJourney();
           showScreen('screen-journey');
         } else {
-          showError($('login-error'), NOT_RELEASED);
+          if (data && data.error === 'too_many_attempts') {
+            showError($('login-error'), TOO_MANY_ATTEMPTS);
+          } else if (fromPayment) {
+            showError($('login-error'), PAYMENT_PROCESSING);
+          } else {
+            showError($('login-error'), NOT_RELEASED);
+          }
         }
       })
       .catch(function (err) {
@@ -643,14 +654,22 @@
     applyPhoneMask($('input-phone'));
     applyPhoneMask($('input-buyer-phone'));
 
-    // Quem volta do checkout da InfinitePay chega em "/?pagamento=1".
-    // Mostra o aviso e limpa o parâmetro da URL (para não repetir ao recarregar).
+    // Quem volta do checkout da InfinitePay chega em "/?pagamento=1" (a
+    // InfinitePay acrescenta order_nsu, slug, receipt_url, etc.).
+    // Mostra o aviso e limpa esses parâmetros da URL, para não repetir o
+    // aviso ao recarregar nem deixar o link do comprovante na barra.
     try {
       var params = new URLSearchParams(window.location.search);
-      if (params.get('pagamento') === '1') {
+      var fromCheckout =
+        params.get('pagamento') === '1' ||
+        (params.has('order_nsu') && params.has('receipt_url'));
+      if (fromCheckout) {
+        fromPayment = true;
         $('paid-notice').classList.remove('hidden');
         $('input-phone').focus();
-        params.delete('pagamento');
+        ['pagamento', 'order_nsu', 'slug', 'receipt_url', 'capture_method', 'transaction_nsu'].forEach(function (key) {
+          params.delete(key);
+        });
         var query = params.toString();
         window.history.replaceState({}, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
       }
