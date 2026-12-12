@@ -40,54 +40,6 @@
     if (audio.duration) audio.currentTime = (Number(seek.value) / 100) * audio.duration;
   });
 
-  var form = document.getElementById('checkout-form');
-  var phoneInput = document.getElementById('checkout-phone');
-  var submit = document.getElementById('checkout-submit');
-  var error = document.getElementById('checkout-error');
-  var submitHtml = submit.innerHTML;
-  function digits(value) { return (value || '').replace(/\D/g, ''); }
-  function normalizePhone(value) {
-    var d = digits(value);
-    if (d.length > 11 && d.indexOf('55') === 0) d = d.slice(2);
-    return d.slice(0, 11);
-  }
-  function mask(value) {
-    var d = normalizePhone(value);
-    if (!d) return '';
-    if (d.length <= 2) return '(' + d;
-    if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
-    if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
-    return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
-  }
-  function showError(message) { error.textContent = message; error.hidden = false; }
-  function clearError() { error.textContent = ''; error.hidden = true; }
-  phoneInput.addEventListener('input', function () { phoneInput.value = mask(phoneInput.value); clearError(); });
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
-    clearError();
-    var phone = normalizePhone(phoneInput.value);
-    if (phone.length < 10 || phone.length > 11) {
-      showError('Digite seu WhatsApp com DDD (10 ou 11 dígitos).');
-      phoneInput.focus();
-      return;
-    }
-    submit.disabled = true;
-    submit.textContent = 'Abrindo pagamento…';
-    fetch('/api/checkout/infinitepay', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: phone })
-    })
-      .then(function (response) { return response.json().catch(function () { return {}; }); })
-      .then(function (data) {
-        if (data && data.ok && data.url) { window.location.href = data.url; return; }
-        throw new Error((data && data.message) || 'Não foi possível abrir o pagamento. Tente novamente.');
-      })
-      .catch(function (err) {
-        submit.disabled = false;
-        submit.innerHTML = submitHtml;
-        showError((err && err.message) || 'Não foi possível abrir o pagamento. Tente novamente.');
-      });
-  });
-
   var mobileCta = document.getElementById('mobile-cta');
   var offer = document.getElementById('preco');
   var heroAction = document.querySelector('.hero-actions');

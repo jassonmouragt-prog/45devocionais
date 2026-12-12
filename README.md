@@ -11,7 +11,7 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 | Pasta / arquivo | Para que serve |
 |---|---|
 | `public/` | O site que a compradora vê (páginas, estilos e `public/data/days.json` com os 45 dias). **Não edite por aqui — o frontend é construído à parte.** |
-| `public/landing.html` | Página de vendas com o player do Dia 1 e o formulário de checkout da InfinitePay. |
+| `public/landing.html` | Página de vendas com o player do Dia 1 e botões para o checkout hospedado da Cakto. |
 | Branch `audio-assets` | Preserva os 45 arquivos de áudio originais. As URLs `/audio/...` redirecionam para essa branch para manter o deploy leve. |
 | `public/data/days.json` | Os dados dos 45 dias: tema, versículo, reflexão, oração, desafio e o nome do áudio. |
 | `api/` | O "cérebro" da plataforma: handlers das rotas da API. |
@@ -24,6 +24,7 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 | `api/admin/buyers/action.js` | Admin: pausar, despausar ou zerar o progresso de uma compradora. |
 | `api/checkout/infinitepay.js` | Cria o link de pagamento da InfinitePay com o WhatsApp digitado na landing. |
 | `api/webhook/infinitepay.js` | Confirma o pagamento na InfinitePay e libera o acesso automaticamente. |
+| `lib/cakto-webhook.js` | Valida a assinatura HMAC da Cakto e libera o WhatsApp de compras aprovadas. |
 | `lib/db.js` | Código compartilhado: conexão com o banco, leitura do token, hash de senha/token e validações. |
 | `lib/infinitepay.js` | Helpers da InfinitePay: preço, telefone E.164, URL pública e chamadas HTTP. |
 | `sql/schema.sql` | O desenho do banco de dados (tabelas). É só rodar uma vez no Neon. |
