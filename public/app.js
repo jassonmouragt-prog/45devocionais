@@ -10,6 +10,8 @@
     'Esse número ainda não foi liberado. Se você já pagou, fale com a gente no WhatsApp.';
   var PAYMENT_PROCESSING =
     'Estamos confirmando seu pagamento. Aguarde alguns instantes e toque em Entrar novamente.';
+  var CONFIRMING_PAYMENT =
+    'Estamos confirmando seu pagamento com a Cakto. Só um instante…';
   var TOO_MANY_ATTEMPTS =
     'Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.';
   var ADMIN_HASH = '#jasson-99a0f012';
@@ -29,6 +31,8 @@
   var userToken = localStorage.getItem(TOKEN_KEY) || '';
   var fromPayment = false;
   var adminToken = localStorage.getItem(ADMIN_TOKEN_KEY) || '';
+  var confirmTimer = null;   // nova tentativa automática após voltar do checkout
+  var confirmTries = 0;      // máximo de 2 tentativas extras
 
   /* ---------- Atalhos de DOM ---------- */
   function $(id) { return document.getElementById(id); }
@@ -98,6 +102,7 @@
       input.value = formatPhone(input.value);
       var diff = input.value.length - before;
       try { input.setSelectionRange(start + diff, start + diff); } catch (e) { /* ignora */ }
+      resetPaymentRetry();
     });
   }
 
@@ -155,26 +160,54 @@
       .then(function (res) { return res.json().catch(function () { return {}; }); })
       .then(function (data) {
         if (data && data.ok) {
+          resetPaymentRetry();
           userToken = data.token;
           localStorage.setItem(TOKEN_KEY, userToken);
           localStorage.setItem(PHONE_KEY, data.phone || phoneDigits);
           completed = Array.isArray(data.completed) ? data.completed : [];
           renderJourney();
           showScreen('screen-journey');
+        } else if (data && data.error === 'too_many_attempts') {
+          resetPaymentRetry();
+          showError($('login-error'), TOO_MANY_ATTEMPTS);
+        } else if (fromPayment && schedulePaymentRetry(phoneDigits)) {
+          showError($('login-error'), CONFIRMING_PAYMENT);
+        } else if (fromPayment) {
+          showError($('login-error'), PAYMENT_PROCESSING);
         } else {
-          if (data && data.error === 'too_many_attempts') {
-            showError($('login-error'), TOO_MANY_ATTEMPTS);
-          } else if (fromPayment) {
-            showError($('login-error'), PAYMENT_PROCESSING);
-          } else {
-            showError($('login-error'), NOT_RELEASED);
-          }
+          showError($('login-error'), NOT_RELEASED);
         }
       })
       .catch(function (err) {
         showError($('login-error'), err.message || NETWORK_ERROR);
       })
       .finally(function () { btn.disabled = false; });
+  }
+
+  // Enquanto o webhook da Cakto não chega, o login ainda responde "não liberado".
+  // Em vez de pedir que a compradora toque em "Entrar" de novo, tentamos sozinhas
+  // mais duas vezes, com folga para não esbarrar no limite de tentativas.
+  function schedulePaymentRetry(phoneDigits) {
+    if (confirmTimer || confirmTries >= 2) { return false; }
+    confirmTries += 1;
+    var delay = confirmTries === 1 ? 5000 : 8000;
+    confirmTimer = setTimeout(function () {
+      confirmTimer = null;
+      if (onlyDigits($('input-phone').value) !== phoneDigits) { resetPaymentRetry(); return; }
+      if (!document.getElementById('screen-login') || $('screen-login').classList.contains('hidden')) { return; }
+      doLogin(phoneDigits);
+    }, delay);
+    return true;
+  }
+
+  function cancelPaymentRetry() {
+    if (confirmTimer) { clearTimeout(confirmTimer); }
+    confirmTimer = null;
+  }
+
+  function resetPaymentRetry() {
+    cancelPaymentRetry();
+    confirmTries = 0;
   }
 
   function refreshProgress() {
@@ -674,15 +707,16 @@
     applyPhoneMask($('input-phone'));
     applyPhoneMask($('input-buyer-phone'));
 
-    // Quem volta do checkout da InfinitePay chega em "/?pagamento=1" (a
-    // InfinitePay acrescenta order_nsu, slug, receipt_url, etc.).
+    // Quem volta do checkout chega em "/?pagamento=1" (a InfinitePay acrescenta
+    // order_nsu, slug, receipt_url, etc.) ou direto de pay.cakto.com.br.
     // Mostra o aviso e limpa esses parâmetros da URL, para não repetir o
     // aviso ao recarregar nem deixar o link do comprovante na barra.
     try {
       var params = new URLSearchParams(window.location.search);
       var fromCheckout =
         params.get('pagamento') === '1' ||
-        (params.has('order_nsu') && params.has('receipt_url'));
+        (params.has('order_nsu') && params.has('receipt_url')) ||
+        /(^|\.)cakto\.com\.br$/i.test(referrerHost());
       if (fromCheckout) {
         fromPayment = true;
         $('paid-notice').classList.remove('hidden');
@@ -697,8 +731,13 @@
       // Navegador antigo ou URL estranha: segue sem o aviso.
     }
 
+    function referrerHost() {
+      try { return new URL(document.referrer).hostname; } catch (e) { return ''; }
+    }
+
     $('form-login').addEventListener('submit', function (e) {
       e.preventDefault();
+      cancelPaymentRetry();
       var digits = onlyDigits($('input-phone').value);
       if (digits.length < 10 || digits.length > 11) {
         showError($('login-error'), 'Digite o número de WhatsApp com DDD (10 ou 11 dígitos).');

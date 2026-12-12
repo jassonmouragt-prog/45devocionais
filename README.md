@@ -168,6 +168,24 @@ ORDER BY created_at DESC;
 
 ---
 
+## 8.1 Checkout Cakto e redirecionamento pós-compra
+
+O checkout público é `https://pay.cakto.com.br/mxzpzoo_1454720` (R$26,00 + R$0,99 de taxa).
+
+**Webhook:** `POST https://45-devocionais.vercel.app/api/webhook/cakto`, validado por HMAC-SHA256 (`X-Cakto-Timestamp` + `X-Cakto-Signature`) e pelo `secret` do corpo. Aceita apenas `purchase_approved`, `status: paid`, moeda `BRL` e valor de R$26,00 ou R$26,99 — qualquer outro valor é ignorado (inclusive o evento de teste de R$5).
+
+**Redirecionar de volta para a plataforma:** no painel da Cakto, abra o produto e vá em **Upsell/Downsell → Página de obrigado e upsell**, ative a chave e cole na URL de pagamento aprovado:
+
+```
+https://45-devocionais.vercel.app/?pagamento=1
+```
+
+Sem essa configuração, a compradora fica na tela de agradecimento padrão da Cakto. O recurso *Redirect pós-pagamento* (`{{callback}}`) não é necessário aqui — ele exige liberação do Compliance e serve para identificar a compra, o que o webhook já faz.
+
+**Chegada na plataforma:** com `?pagamento=1` (ou vindo de `pay.cakto.com.br`), a tela de login mostra “Recebemos seu pagamento”. Se o webhook ainda não tiver chegado, a própria página tenta entrar mais duas vezes (5s e 8s) antes de pedir que ela toque em Entrar novamente.
+
+---
+
 ## 9. Tarefas do dia a dia
 
 ### Trocar o PIN do admin
