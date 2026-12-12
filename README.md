@@ -2,7 +2,7 @@
 
 Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o número de WhatsApp, ouve um devocional por dia e só desbloqueia o próximo dia depois de concluir o anterior.
 
-**Tecnologias:** frontend estático em `public/` + rotas Node.js em `api/`, adaptadas ao runtime **Next.js da StayCloud**, + banco **Neon Postgres**. Nenhum segredo fica no código: a conexão com o banco e o PIN do admin ficam somente nas variáveis de ambiente da StayCloud.
+**Tecnologias:** frontend estático em `public/` + rotas Node.js em `api/`, adaptadas ao runtime **Next.js da Vercel**, + banco **Neon Postgres**. Nenhum segredo fica no código: a conexão com o banco e o PIN do admin ficam somente nas variáveis de ambiente da Vercel.
 
 ---
 
@@ -12,7 +12,7 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 |---|---|
 | `public/` | O site que a compradora vê (páginas, estilos e `public/data/days.json` com os 45 dias). **Não edite por aqui — o frontend é construído à parte.** |
 | `public/landing.html` | Página de vendas com o player do Dia 1 e o formulário de checkout da InfinitePay. |
-| Branch `audio-assets` | Preserva os 45 arquivos de áudio originais. As URLs `/audio/...` redirecionam para essa branch para manter a branch de deploy abaixo do limite da StayCloud. |
+| Branch `audio-assets` | Preserva os 45 arquivos de áudio originais. As URLs `/audio/...` redirecionam para essa branch para manter o deploy leve. |
 | `public/data/days.json` | Os dados dos 45 dias: tema, versículo, reflexão, oração, desafio e o nome do áudio. |
 | `api/` | O "cérebro" da plataforma: handlers das rotas da API. |
 | `api/login.js` | Login da compradora com o número de WhatsApp. |
@@ -27,7 +27,7 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 | `lib/db.js` | Código compartilhado: conexão com o banco, leitura do token, hash de senha/token e validações. |
 | `lib/infinitepay.js` | Helpers da InfinitePay: preço, telefone E.164, URL pública e chamadas HTTP. |
 | `sql/schema.sql` | O desenho do banco de dados (tabelas). É só rodar uma vez no Neon. |
-| `app/api/[...path]/route.js` | Adaptador das rotas existentes para o runtime Next.js da StayCloud. |
+| `app/api/[...path]/route.js` | Adaptador das rotas existentes para o runtime Next.js da Vercel. |
 | `package.json` | Dependências e scripts de build/execução. |
 | `next.config.mjs` | Mantém a página inicial em `public/index.html`. |
 | `.env.example` | Modelo das variáveis de ambiente (com valores falsos, só de exemplo). |
@@ -61,14 +61,14 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 3. Clique em **Run**. Deve aparecer a mensagem de sucesso.
 4. Pronto: as tabelas (`buyers`, `progress`, `sessions`, `login_attempts`, `orders` e `access_releases`) foram criadas. Pode rodar o script de novo sem medo — ele só cria o que ainda não existe. **Se o banco já existia antes da integração com a InfinitePay, rode o `schema.sql` inteiro outra vez para criar as duas tabelas novas.**
 
-## 4. Subir esta pasta para o GitHub e importar na StayCloud
+## 4. Subir esta pasta para o GitHub e importar na Vercel
 
 ### Opção A — pelo GitHub (recomendado)
 
 1. Crie um repositório novo no [GitHub](https://github.com/new) (pode ser privado), por exemplo `plataforma-45-devocionais`.
 2. Suba esta pasta para ele (pelo site do GitHub: *uploading an existing file* — ou, se souber usar Git, `git init`, `git add .`, `git commit`, `git push`).
    - **Atenção:** nunca suba um arquivo `.env` com valores reais. Só o `.env.example` (que já vem com valores falsos) vai para o GitHub.
-3. No painel da StayCloud, abra **Deploy → Deploy IA → Adicionar projeto → Importar do GitHub**.
+3. No painel da Vercel, clique em **Add New → Project → Import Git Repository**.
 4. Selecione o repositório e a branch `main`.
 5. Escolha o preset **Next.js**, mantenha o diretório de saída vazio e configure as variáveis do passo 5 antes de publicar.
 
@@ -82,9 +82,9 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
    ```
 3. Configure um `.env.local` apenas para desenvolvimento. Esse arquivo é ignorado pelo Git.
 
-## 5. Configurar as variáveis de ambiente na StayCloud
+## 5. Configurar as variáveis de ambiente na Vercel
 
-1. Na configuração do projeto da StayCloud, abra **Variáveis de ambiente**.
+1. Na configuração do projeto da Vercel, abra **Settings → Environment Variables**.
 2. Crie estas variáveis com destino **Runtime** e ambiente **Production**:
 
    | Nome | Valor | Secreta? |
@@ -94,7 +94,7 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
    | `INFINITEPAY_HANDLE` | Sua InfiniteTag sem o `$`. Ex.: `minha-loja`. | Não |
    | `INFINITEPAY_API_KEY` | Chave `inchk_...` criada nas configurações do Checkout da InfinitePay. Opcional, mas recomendada. | Sim |
    | `INFINITEPAY_WEBHOOK_SECRET` | Segredo longo e aleatório usado na URL do webhook. Gere com o comando abaixo. | Sim |
-   | `PUBLIC_BASE_URL` | `https://45devocionais.stayai.space` | Não |
+   | `PUBLIC_BASE_URL` | `https://45-devocionais.vercel.app` | Não |
 
    Para gerar o segredo do webhook, rode no terminal:
    ```bash
@@ -106,12 +106,12 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 
 > **Por que existe o `INFINITEPAY_WEBHOOK_SECRET`?** O webhook da InfinitePay não tem assinatura criptográfica. Então o endereço do webhook é criado pelo nosso servidor com esse segredo na URL (`?token=...`) e, além disso, cada aviso é confirmado no `payment_check` da InfinitePay antes de liberar qualquer acesso. Sem as duas coisas, o acesso não é liberado.
 
-> ⚠️ **O `ADMIN_PIN` fica SÓ nas variáveis de ambiente da StayCloud — nunca no código e nunca no GitHub.** Quem tiver o PIN entra na área do admin e libera/pausa compradoras. Se vazar, troque a variável e faça um novo deploy.
+> ⚠️ **O `ADMIN_PIN` fica SÓ nas variáveis de ambiente da Vercel — nunca no código e nunca no GitHub.** Quem tiver o PIN entra na área do admin e libera/pausa compradoras. Se vazar, troque a variável e faça um novo deploy.
 
 ## 6. Fazer o deploy
 
-- A StayCloud importa o código da branch configurada no GitHub e executa o build Next.js.
-- Ao final, o painel mostra o endereço público no formato `https://nome-do-projeto.stayai.space`.
+- A Vercel importa o código da branch configurada no GitHub e executa o build Next.js.
+- Ao final, o painel mostra o endereço público no formato `https://nome-do-projeto.vercel.app`.
 
 ## 7. Testar o fluxo completo
 
@@ -135,11 +135,11 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 3. Opcionalmente, crie uma **API Key** (`inchk_...`) em **Configurações → Checkout** e salve em `INFINITEPAY_API_KEY`. Ela permite usar a opção de pagamento único; sem ela, o link continua funcionando, mas sem essa opção.
 4. Configure `INFINITEPAY_WEBHOOK_SECRET` e `PUBLIC_BASE_URL`, salve e faça um novo deploy.
 5. Rode o `schema.sql` no Neon para criar as tabelas `orders` e `access_releases`.
-6. Abra `https://45devocionais.stayai.space/landing.html`, digite um WhatsApp e clique em **Quero começar — R$27**.
+6. Abra `https://45-devocionais.vercel.app/landing.html`, digite um WhatsApp e clique em **Começar minha jornada**.
    - O servidor grava um pedido pendente em `orders`.
    - Cria o link na InfinitePay com `order_nsu`, `redirect_url` e `webhook_url`.
    - O navegador é levado ao checkout.
-7. Depois do pagamento, a compradora volta para `https://45devocionais.stayai.space/?pagamento=1`. A plataforma mostra o aviso “Recebemos seu pagamento” e ela entra com o mesmo WhatsApp informado na compra.
+7. Depois do pagamento, a compradora volta para `https://45-devocionais.vercel.app/?pagamento=1`. A plataforma mostra o aviso “Recebemos seu pagamento” e ela entra com o mesmo WhatsApp informado na compra.
 8. A InfinitePay chama o webhook. O sistema:
    - confere o segredo da URL;
    - confirma o pagamento no `/payment_check` (exige `paid: true`);
@@ -170,7 +170,7 @@ ORDER BY created_at DESC;
 ## 9. Tarefas do dia a dia
 
 ### Trocar o PIN do admin
-1. StayCloud → seu projeto → **Variáveis de ambiente** → edite `ADMIN_PIN` e salve.
+1. Vercel → seu projeto → **Settings → Environment Variables** → edite `ADMIN_PIN` e salve.
 2. Faça um novo deploy. O PIN antigo para de valer quando a nova versão entrar no ar.
 
 ### Liberar uma nova compradora
@@ -187,7 +187,7 @@ A lista da área do admin mostra, para cada compradora, quantos dias ela já con
 
 ## 10. Segurança — leia com atenção
 
-- **Nunca** coloque a senha do banco (`DATABASE_URL`) nem o `ADMIN_PIN` dentro de nenhum arquivo de código. Eles vivem só nas variáveis de ambiente da StayCloud.
+- **Nunca** coloque a senha do banco (`DATABASE_URL`) nem o `ADMIN_PIN` dentro de nenhum arquivo de código. Eles vivem só nas variáveis de ambiente da Vercel.
 - **Nunca** suba um arquivo `.env` com valores reais para o GitHub. O `.gitignore` já bloqueia isso.
 - O token de login de cada compradora fica guardado no banco só como hash (código embaralhado), nunca em texto.
 - Depois de 5 tentativas erradas em 15 minutos, o login daquele número (ou do admin) é bloqueado temporariamente — é só aguardar.

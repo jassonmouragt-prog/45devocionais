@@ -3,7 +3,7 @@
 // Sucesso: { "ok": true, "adminToken": "..." } (sessão admin, 12h)
 // PIN errado: 401 { "ok": false, "error": "invalid_pin" }
 // 5 falhas em 15 min: 429 { "ok": false, "error": "too_many_attempts" }
-// Se ADMIN_PIN não estiver configurada na StayCloud: 500 com orientação.
+// Se ADMIN_PIN não estiver configurada na Vercel: 500 com orientação.
 
 import { randomBytes } from 'node:crypto';
 import {
@@ -20,7 +20,7 @@ export default async function handler(req, res) {
     return json(res, 500, {
       ok: false,
       error: 'admin_pin_not_configured',
-      message: 'Configure a variável de ambiente ADMIN_PIN no painel da StayCloud e faça um novo deploy.',
+      message: 'Configure a variável de ambiente ADMIN_PIN no painel da Vercel e faça um novo deploy.',
     });
   }
 
