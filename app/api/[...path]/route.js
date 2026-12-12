@@ -5,6 +5,8 @@ import restart from '../../../api/restart.js';
 import adminLogin from '../../../api/admin/login.js';
 import adminBuyers from '../../../api/admin/buyers.js';
 import adminBuyerAction from '../../../api/admin/buyers/action.js';
+import checkoutInfinitePay from '../../../api/checkout/infinitepay.js';
+import webhookInfinitePay from '../../../api/webhook/infinitepay.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +19,8 @@ const handlers = new Map([
   ['admin/login', adminLogin],
   ['admin/buyers', adminBuyers],
   ['admin/buyers/action', adminBuyerAction],
+  ['checkout/infinitepay', checkoutInfinitePay],
+  ['webhook/infinitepay', webhookInfinitePay],
 ]);
 
 async function dispatch(request, context) {
@@ -32,10 +36,15 @@ async function dispatch(request, context) {
     body = await request.json().catch(() => undefined);
   }
 
+  const url = new URL(request.url);
+  const query = Object.fromEntries(url.searchParams.entries());
+
   const req = {
     method: request.method,
     body,
     headers: Object.fromEntries(request.headers.entries()),
+    query,
+    url: url.toString(),
     socket: { remoteAddress: null },
   };
 

@@ -11,6 +11,7 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 | Pasta / arquivo | Para que serve |
 |---|---|
 | `public/` | O site que a compradora vê (páginas, estilos e `public/data/days.json` com os 45 dias). **Não edite por aqui — o frontend é construído à parte.** |
+| `public/landing.html` | Página de vendas com o player do Dia 1 e o formulário de checkout da InfinitePay. |
 | Branch `audio-assets` | Preserva os 45 arquivos de áudio originais. As URLs `/audio/...` redirecionam para essa branch para manter a branch de deploy abaixo do limite da StayCloud. |
 | `public/data/days.json` | Os dados dos 45 dias: tema, versículo, reflexão, oração, desafio e o nome do áudio. |
 | `api/` | O "cérebro" da plataforma: handlers das rotas da API. |
@@ -21,7 +22,10 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 | `api/admin/login.js` | Login do administrador com o PIN. |
 | `api/admin/buyers.js` | Admin: listar compradoras e liberar/reativar uma compradora. |
 | `api/admin/buyers/action.js` | Admin: pausar, despausar ou zerar o progresso de uma compradora. |
+| `api/checkout/infinitepay.js` | Cria o link de pagamento da InfinitePay com o WhatsApp digitado na landing. |
+| `api/webhook/infinitepay.js` | Confirma o pagamento na InfinitePay e libera o acesso automaticamente. |
 | `lib/db.js` | Código compartilhado: conexão com o banco, leitura do token, hash de senha/token e validações. |
+| `lib/infinitepay.js` | Helpers da InfinitePay: preço, telefone E.164, URL pública e chamadas HTTP. |
 | `sql/schema.sql` | O desenho do banco de dados (tabelas). É só rodar uma vez no Neon. |
 | `app/api/[...path]/route.js` | Adaptador das rotas existentes para o runtime Next.js da StayCloud. |
 | `package.json` | Dependências e scripts de build/execução. |
@@ -37,6 +41,8 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 | `progress` | Um registro por dia concluído de cada compradora (dia 1 a 45). |
 | `sessions` | Sessões de login (compradoras: 30 dias; admin: 12h). Guarda só o hash do token, nunca o token em texto. |
 | `login_attempts` | Tentativas de login, para bloquear quem errar 5 vezes em 15 minutos. |
+| `orders` | Pedidos criados no checkout da InfinitePay (número, WhatsApp, valor, status e IDs do pagamento). |
+| `access_releases` | Log de cada liberação automática: data, número, pedido e ID da transação. |
 
 ---
 
@@ -53,7 +59,7 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 1. Ainda no painel do Neon, no menu da esquerda, clique em **SQL Editor**.
 2. Abra o arquivo `sql/schema.sql` desta pasta, copie **todo** o conteúdo e cole no editor.
 3. Clique em **Run**. Deve aparecer a mensagem de sucesso.
-4. Pronto: as 4 tabelas (`buyers`, `progress`, `sessions`, `login_attempts`) foram criadas. Pode rodar o script de novo sem medo — ele só cria o que ainda não existe.
+4. Pronto: as tabelas (`buyers`, `progress`, `sessions`, `login_attempts`, `orders` e `access_releases`) foram criadas. Pode rodar o script de novo sem medo — ele só cria o que ainda não existe. **Se o banco já existia antes da integração com a InfinitePay, rode o `schema.sql` inteiro outra vez para criar as duas tabelas novas.**
 
 ## 4. Subir esta pasta para o GitHub e importar na StayCloud
 
@@ -79,15 +85,26 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 ## 5. Configurar as variáveis de ambiente na StayCloud
 
 1. Na configuração do projeto da StayCloud, abra **Variáveis de ambiente**.
-2. Crie estas duas variáveis como **Secretas**, com destino **Runtime** e ambiente **Production**:
+2. Crie estas variáveis com destino **Runtime** e ambiente **Production**:
 
-   | Nome | Valor |
-   |---|---|
-   | `DATABASE_URL` | A string de conexão copiada do Neon no passo 2 (a que tem usuário, senha e host). |
-   | `ADMIN_PIN` | Um PIN de 6 ou mais dígitos, só seu. Ex.: `482913` (não use `123456`). |
+   | Nome | Valor | Secreta? |
+   |---|---|---|
+   | `DATABASE_URL` | A string de conexão copiada do Neon no passo 2 (a que tem usuário, senha e host). | Sim |
+   | `ADMIN_PIN` | Um PIN de 6 ou mais dígitos, só seu. Ex.: `482913` (não use `123456`). | Sim |
+   | `INFINITEPAY_HANDLE` | Sua InfiniteTag sem o `$`. Ex.: `minha-loja`. | Não |
+   | `INFINITEPAY_API_KEY` | Chave `inchk_...` criada nas configurações do Checkout da InfinitePay. Opcional, mas recomendada. | Sim |
+   | `INFINITEPAY_WEBHOOK_SECRET` | Segredo longo e aleatório usado na URL do webhook. Gere com o comando abaixo. | Sim |
+   | `PUBLIC_BASE_URL` | `https://45devocionais.stayai.space` | Não |
+
+   Para gerar o segredo do webhook, rode no terminal:
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
 
 3. Clique em **Save** em cada uma.
 4. Depois de alterar variáveis, faça um novo deploy para aplicá-las.
+
+> **Por que existe o `INFINITEPAY_WEBHOOK_SECRET`?** O webhook da InfinitePay não tem assinatura criptográfica. Então o endereço do webhook é criado pelo nosso servidor com esse segredo na URL (`?token=...`) e, além disso, cada aviso é confirmado no `payment_check` da InfinitePay antes de liberar qualquer acesso. Sem as duas coisas, o acesso não é liberado.
 
 > ⚠️ **O `ADMIN_PIN` fica SÓ nas variáveis de ambiente da StayCloud — nunca no código e nunca no GitHub.** Quem tiver o PIN entra na área do admin e libera/pausa compradoras. Se vazar, troque a variável e faça um novo deploy.
 
@@ -111,7 +128,46 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
    - O `schema.sql` foi rodado no Neon? (passo 3)
    - O número liberado no admin é exatamente o mesmo digitado no login? (só dígitos, com DDD)
 
-## 8. Tarefas do dia a dia
+## 8. Pagamento automático pela InfinitePay
+
+1. No app ou na Conta Web da InfinitePay, habilite o **Checkout Integrado**.
+2. Copie sua **InfiniteTag** (sem o `$`) para `INFINITEPAY_HANDLE`.
+3. Opcionalmente, crie uma **API Key** (`inchk_...`) em **Configurações → Checkout** e salve em `INFINITEPAY_API_KEY`. Ela permite usar a opção de pagamento único; sem ela, o link continua funcionando, mas sem essa opção.
+4. Configure `INFINITEPAY_WEBHOOK_SECRET` e `PUBLIC_BASE_URL`, salve e faça um novo deploy.
+5. Rode o `schema.sql` no Neon para criar as tabelas `orders` e `access_releases`.
+6. Abra `https://45devocionais.stayai.space/landing.html`, digite um WhatsApp e clique em **Quero começar — R$27**.
+   - O servidor grava um pedido pendente em `orders`.
+   - Cria o link na InfinitePay com `order_nsu`, `redirect_url` e `webhook_url`.
+   - O navegador é levado ao checkout.
+7. Depois do pagamento, a compradora volta para `https://45devocionais.stayai.space/?pagamento=1`.
+8. A InfinitePay chama o webhook. O sistema:
+   - confere o segredo da URL;
+   - confirma o pagamento no `/payment_check` (exige `paid: true`);
+   - confere o valor de R$27;
+   - cadastra ou reativa o WhatsApp em `buyers` (sem duplicar);
+   - grava a liberação em `access_releases`;
+   - marca o pedido como `paid` em `orders`.
+9. Ela entra na plataforma só com o WhatsApp. Não é preciso liberar nada manualmente.
+
+Para conferir as liberações automáticas:
+```sql
+SELECT released_at, phone, transaction_nsu, order_nsu, paid_amount_cents
+FROM access_releases
+ORDER BY released_at DESC;
+```
+
+Para conferir os pedidos criados:
+```sql
+SELECT order_nsu, phone, status, created_at, checkout_url
+FROM orders
+ORDER BY created_at DESC;
+```
+
+> **Teste real:** a InfinitePay não tem sandbox. Para validar de ponta a ponta, use um número seu, faça uma compra real e estorne pelo app da InfinitePay. O valor de venda fica em `lib/infinitepay.js` (`INFINITEPAY_PRICE_CENTS`). Nunca crie pedidos de teste direto no banco de produção.
+
+---
+
+## 9. Tarefas do dia a dia
 
 ### Trocar o PIN do admin
 1. StayCloud → seu projeto → **Variáveis de ambiente** → edite `ADMIN_PIN` e salve.
@@ -129,10 +185,14 @@ Plataforma de entrega dos 45 devocionais em áudio: cada compradora entra com o 
 ### Ver quantos dias cada compradora concluiu
 A lista da área do admin mostra, para cada compradora, quantos dias ela já concluiu.
 
-## 9. Segurança — leia com atenção
+## 10. Segurança — leia com atenção
 
 - **Nunca** coloque a senha do banco (`DATABASE_URL`) nem o `ADMIN_PIN` dentro de nenhum arquivo de código. Eles vivem só nas variáveis de ambiente da StayCloud.
 - **Nunca** suba um arquivo `.env` com valores reais para o GitHub. O `.gitignore` já bloqueia isso.
 - O token de login de cada compradora fica guardado no banco só como hash (código embaralhado), nunca em texto.
 - Depois de 5 tentativas erradas em 15 minutos, o login daquele número (ou do admin) é bloqueado temporariamente — é só aguardar.
 - A sessão da compradora dura 30 dias; a do admin, 12 horas. Depois disso é preciso entrar de novo.
+- `INFINITEPAY_API_KEY` e `INFINITEPAY_WEBHOOK_SECRET` também vivem **só** nas variáveis de ambiente. Nunca coloque esses valores no código, no navegador ou no GitHub.
+- O preço do checkout (R$27 = 2700 centavos) é definido no servidor (`lib/infinitepay.js`). O navegador não consegue alterar o valor cobrado.
+- O webhook só libera acesso depois de confirmar o pagamento no `/payment_check` da InfinitePay com `paid: true` e valor igual ao pedido. Requisições sem o segredo da URL são rejeitadas antes de qualquer consulta ao banco.
+- O checkout limita a criação de pedidos por número de WhatsApp e por IP (15 minutos), para evitar abuso do endpoint que gera links de pagamento.

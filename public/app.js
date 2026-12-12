@@ -643,6 +643,21 @@
     applyPhoneMask($('input-phone'));
     applyPhoneMask($('input-buyer-phone'));
 
+    // Quem volta do checkout da InfinitePay chega em "/?pagamento=1".
+    // Mostra o aviso e limpa o parâmetro da URL (para não repetir ao recarregar).
+    try {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('pagamento') === '1') {
+        $('paid-notice').classList.remove('hidden');
+        $('input-phone').focus();
+        params.delete('pagamento');
+        var query = params.toString();
+        window.history.replaceState({}, '', window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+      }
+    } catch (err) {
+      // Navegador antigo ou URL estranha: segue sem o aviso.
+    }
+
     $('form-login').addEventListener('submit', function (e) {
       e.preventDefault();
       var digits = onlyDigits($('input-phone').value);

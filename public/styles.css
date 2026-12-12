@@ -95,6 +95,16 @@ p { margin: 0 0 0.75rem; }
 
 .muted { color: var(--muted); font-size: 0.95rem; }
 .error { color: var(--danger); font-size: 0.95rem; margin: 0.5rem 0; }
+.notice {
+  margin: 0.9rem 0 0.25rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: rgba(201, 162, 39, 0.12);
+  color: var(--gold-light);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
 .success { color: var(--success); font-size: 0.95rem; margin: 0.5rem 0; }
 
 /* ---------- Formulários ---------- */
