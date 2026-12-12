@@ -7,6 +7,7 @@ import adminBuyers from '../../../api/admin/buyers.js';
 import adminBuyerAction from '../../../api/admin/buyers/action.js';
 import checkoutInfinitePay from '../../../api/checkout/infinitepay.js';
 import webhookInfinitePay from '../../../api/webhook/infinitepay.js';
+import webhookCakto from '../../../api/webhook/cakto.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,6 +22,7 @@ const handlers = new Map([
   ['admin/buyers/action', adminBuyerAction],
   ['checkout/infinitepay', checkoutInfinitePay],
   ['webhook/infinitepay', webhookInfinitePay],
+  ['webhook/cakto', webhookCakto],
 ]);
 
 async function dispatch(request, context) {
@@ -32,8 +34,16 @@ async function dispatch(request, context) {
   }
 
   let body;
+  let rawBody = '';
   if (request.method !== 'GET' && request.method !== 'HEAD') {
-    body = await request.json().catch(() => undefined);
+    rawBody = await request.text().catch(() => '');
+    if (rawBody) {
+      try {
+        body = JSON.parse(rawBody);
+      } catch {
+        body = undefined;
+      }
+    }
   }
 
   const url = new URL(request.url);
@@ -42,6 +52,7 @@ async function dispatch(request, context) {
   const req = {
     method: request.method,
     body,
+    rawBody,
     headers: Object.fromEntries(request.headers.entries()),
     query,
     url: url.toString(),
