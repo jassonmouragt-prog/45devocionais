@@ -48,6 +48,25 @@
   /* ---------- Telas ---------- */
   var SCREENS = ['screen-login', 'screen-journey', 'screen-day', 'screen-celebration', 'screen-admin'];
 
+  function animateScreen(id) {
+    if (!window.gsap || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    var screen = $(id);
+    var targets;
+
+    if (id === 'screen-journey') {
+      targets = screen.querySelectorAll('.progress-wrap, .stage');
+    } else if (id === 'screen-day') {
+      targets = screen.querySelectorAll('#btn-back-journey, .day-card');
+    } else {
+      targets = screen.querySelectorAll('.card, .admin-top');
+    }
+
+    window.gsap.fromTo(targets,
+      { autoAlpha: 0, y: 14 },
+      { autoAlpha: 1, y: 0, duration: 0.48, stagger: 0.055, ease: 'power3.out', clearProps: 'transform,opacity,visibility' }
+    );
+  }
+
   function showScreen(id) {
     SCREENS.forEach(function (s) {
       if (s === id) { show($(s)); } else { hide($(s)); }
@@ -55,6 +74,7 @@
     var onUserScreens = id === 'screen-journey' || id === 'screen-day' || id === 'screen-celebration';
     if (onUserScreens && userToken) { show($('btn-logout')); } else { hide($('btn-logout')); }
     window.scrollTo(0, 0);
+    window.requestAnimationFrame(function () { animateScreen(id); });
   }
 
   /* ---------- Utilidades ---------- */
