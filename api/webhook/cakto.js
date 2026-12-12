@@ -57,13 +57,13 @@ export default async function handler(req, res) {
   const signature = req.headers?.['x-cakto-signature'];
   if (!hasValidSignature(req.rawBody, timestamp, signature, secret)) {
     console.warn('[cakto webhook] assinatura inválida');
-    return json(res, 401, { success: false, error: 'unauthorized' });
+    return json(res, 401, { success: false, error: 'invalid_signature' });
   }
 
   const payload = req.body && typeof req.body === 'object' ? req.body : {};
   if (!safeEqual(payload.secret, secret)) {
     console.warn('[cakto webhook] secret do corpo inválido');
-    return json(res, 401, { success: false, error: 'unauthorized' });
+    return json(res, 401, { success: false, error: 'invalid_secret' });
   }
 
   if (payload.event !== 'purchase_approved') {
