@@ -4,11 +4,11 @@
   --navy-800: #10263e;
   --gold: #caa85d;
   --gold-light: #ead596;
-  --gold-deep: #96753d;
+  --gold-deep: #765824;
   --paper: #fbf9f4;
   --cream: #f3eee3;
   --ink: #102135;
-  --muted: #617181;
+  --muted: #526474;
   --line: rgba(16, 33, 53, 0.1);
   --radius: 24px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -60,8 +60,8 @@ svg { display: block; }
 .ritual-number { color: var(--gold-light); }
 .ritual-main { padding: 2rem 1.25rem; border: 1px solid rgba(255,255,255,0.06); border-radius: 19px; background: rgba(4,16,28,0.38); }
 .ritual-main small { color: var(--gold); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-.ritual-main h3 { max-width: 12ch; margin: 0.8rem 0 1rem; color: var(--paper); font-size: 1.75rem; }
-.ritual-main p { margin: 0; color: #9babb9; font-size: 0.86rem; }
+.ritual-title { max-width: 12ch; margin: 0.8rem 0 1rem; color: var(--paper) !important; font-family: "Manrope", "DM Sans", sans-serif; font-size: 1.75rem !important; font-weight: 700; letter-spacing: -0.04em; line-height: 1.08; }
+.ritual-main p:not(.ritual-title) { margin: 0; color: #9babb9; font-size: 0.86rem; }
 .wave { display: flex; align-items: center; gap: 4px; height: 36px; margin-top: 1.8rem; }
 .wave i { display: block; width: 3px; height: var(--h); border-radius: 99px; background: linear-gradient(var(--gold-light), var(--gold-deep)); opacity: 0.72; }
 .ritual-days { display: grid; grid-template-columns: repeat(15, 1fr); gap: 5px; padding: 1.1rem 0.35rem 0.3rem; }
@@ -89,7 +89,7 @@ svg { display: block; }
 .track { position: relative; height: 6px; border-radius: 99px; background: #e5dfd2; cursor: pointer; }
 .fill { width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold-deep), var(--gold)); }
 .seek { position: absolute; inset: -10px 0; width: 100%; opacity: 0; cursor: pointer; }
-.time { display: flex; justify-content: space-between; margin-top: 0.6rem; color: #84909c; font-size: 0.7rem; }
+.time { display: flex; justify-content: space-between; margin-top: 0.6rem; color: #5e6c79; font-size: 0.7rem; }
 .audio-verse { margin: 1.8rem 0 0; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.84rem; font-style: italic; }
 
 .bento-head { display: grid; gap: 1rem; margin-bottom: 3rem; }
@@ -130,7 +130,7 @@ svg { display: block; }
 .form-error { margin: 0.6rem 0 0; color: #ffaaa5; font-size: 0.8rem; }
 .checkout .btn { width: 100%; margin-top: 1rem; }
 .secure { display: flex; align-items: center; justify-content: center; gap: 0.45rem; margin: 0.8rem 0 0; color: #7f92a3; font-size: 0.68rem; }
-.footer { padding: 2.5rem 0; border-top: 1px solid var(--line); color: #758491; font-size: 0.76rem; }
+.footer { padding: 2.5rem 0; border-top: 1px solid var(--line); color: #5f707f; font-size: 0.76rem; }
 .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .footer a { color: var(--ink); font-weight: 700; text-underline-offset: 3px; }
 .mobile-cta { display: none; }
