@@ -91,6 +91,9 @@ svg { display: block; }
 .seek { position: absolute; inset: -10px 0; width: 100%; opacity: 0; cursor: pointer; }
 .time { display: flex; justify-content: space-between; margin-top: 0.6rem; color: #5e6c79; font-size: 0.7rem; }
 .audio-verse { margin: 1.8rem 0 0; padding-top: 1.2rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.84rem; font-style: italic; }
+.listen-cta { text-align: center; }
+.listen-cta .btn { width: min(100%, 390px); }
+.listen-cta p { margin: 0.7rem 0 0; color: var(--muted); font-size: 0.72rem; }
 
 .bento-head { display: grid; gap: 1rem; margin-bottom: 3rem; }
 .bento { display: grid; gap: 1rem; }
@@ -137,7 +140,8 @@ svg { display: block; }
 
 @media (min-width: 780px) {
   .hero-grid { grid-template-columns: minmax(0, 1.25fr) minmax(330px, 0.75fr); }
-  .listen-grid { grid-template-columns: 0.85fr 1.15fr; gap: 6rem; }
+  .listen-grid { grid-template-columns: 0.85fr 1.15fr; gap: 2rem 6rem; }
+  .listen-cta { grid-column: 2; }
   .bento-head { grid-template-columns: 1fr 0.65fr; align-items: end; }
   .bento { grid-template-columns: repeat(12, 1fr); }
   .feature:nth-child(1), .feature:nth-child(4) { grid-column: span 7; }
